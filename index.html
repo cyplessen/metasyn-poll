@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IG meta-syn · Umfrage 2027</title>
+<meta name="claude:search" content="A bilingual German and English member survey for a research-synthesis interest group, shown one question per screen in a minimal Typeform-like style. People answer with clicks or keyboard letters, rate formats on a four-point scale and can join a screening-partner pool.">
+<meta name="robots" content="noindex">
+<style>
+/* No external fonts, scripts or trackers: nothing loads from third parties (GDPR). */
+:root{
+  --bg:#fbfaf7; --ink:#16221f; --muted:#7a8582; --accent:#1f6f6b; --sel:#e6f0ee; --warm:#c8643b;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+body{overflow:hidden}
+button{font:inherit;color:inherit}
+
+.bar{position:fixed;top:0;left:0;right:0;height:3px;z-index:5}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .6s cubic-bezier(.2,.7,.2,1)}
+.top{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:20px clamp(18px,4vw,40px);z-index:4;pointer-events:none;background:linear-gradient(var(--bg) 60%,transparent)}
+.top>*{pointer-events:auto}
+.mark{display:flex;align-items:center;gap:9px;font-size:.88rem;font-weight:600;opacity:.85}
+.lang{display:flex;gap:2px;font-size:.8rem}
+.lang button{border:0;background:none;padding:6px 9px;border-radius:7px;cursor:pointer;color:var(--muted)}
+.lang button[aria-pressed="true"]{color:var(--ink);font-weight:600;background:#eef0ec}
+
+.stage{position:fixed;inset:0}
+.slide{position:absolute;inset:0;overflow-y:auto;display:flex;padding:90px clamp(22px,6vw,80px) 110px;
+  transition:transform .55s cubic-bezier(.2,.7,.2,1),opacity .45s ease}
+.slide.below{transform:translateY(60px);opacity:0}
+.slide.above{transform:translateY(-60px);opacity:0}
+.inner{margin:auto;width:100%;max-width:680px}
+
+.qnum{display:flex;align-items:center;gap:8px;color:var(--accent);font-size:.95rem;font-weight:600;margin-bottom:10px}
+.qnum svg{width:14px;height:14px}
+h1{font-size:clamp(1.9rem,4.4vw,2.9rem);line-height:1.15;font-weight:600;letter-spacing:-.02em;margin:0 0 16px}
+h2{font-size:clamp(1.45rem,3.2vw,2rem);line-height:1.25;font-weight:500;letter-spacing:-.012em;margin:0 0 10px}
+.sub{color:var(--muted);font-size:clamp(1rem,2vw,1.15rem);line-height:1.5;margin:0 0 28px;max-width:560px}
+.welcome .sub{color:#4a5653}
+.sig{font-family:var(--serif);font-style:italic;color:#4a5653;margin:0 0 30px}
+
+.choices{display:grid;gap:9px;max-width:520px}
+.choice{display:flex;align-items:center;gap:13px;width:100%;text-align:left;padding:11px 14px;border:1px solid #cfd8d5;background:rgba(31,111,107,.035);border-radius:8px;cursor:pointer;font-size:1.05rem;line-height:1.35;transition:background .15s,border-color .15s}
+.choice:hover{background:rgba(31,111,107,.09)}
+.choice .key{flex:none;width:24px;height:24px;border:1px solid #b8c6c2;border-radius:5px;display:grid;place-items:center;font-size:.72rem;font-weight:600;color:var(--accent);background:#fff}
+.choice small{display:block;color:var(--muted);font-size:.85rem;margin-top:1px}
+.choice .tick{margin-left:auto;opacity:0;color:var(--accent);transition:opacity .15s}
+.choice[aria-pressed="true"]{border-color:var(--accent);background:var(--sel)}
+.choice[aria-pressed="true"] .key{background:var(--accent);color:#fff;border-color:var(--accent)}
+.choice[aria-pressed="true"] .tick{opacity:1}
+.choice[disabled]{opacity:.4;cursor:default}
+.choice.blink{animation:blink .3s ease 2}
+@keyframes blink{50%{background:#fff}}
+
+.matrix{display:grid;gap:22px;max-width:640px}
+.row{cursor:default}
+.row .lbl{font-size:1.05rem;margin-bottom:8px;transition:color .2s}
+.row.dim .lbl{color:var(--muted)}
+.row.active .lbl{font-weight:600}
+.pips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.pip{border:1px solid #cfd8d5;background:#fff;border-radius:7px;padding:8px 4px;font-size:.82rem;color:var(--muted);cursor:pointer;transition:all .15s}
+.pip:hover{border-color:var(--accent);color:var(--ink)}
+.pip b{font-weight:600;margin-right:5px;color:#a8b3b0}
+.pip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.pip[aria-pressed="true"] b{color:#cfe6e3}
+
+input.line,textarea.line{width:100%;max-width:640px;border:0;border-bottom:1.5px solid #b8c6c2;background:transparent;font:inherit;font-size:clamp(1.2rem,2.6vw,1.55rem);color:var(--ink);padding:8px 0;outline:none;transition:border-color .2s;resize:none}
+input.line::placeholder,textarea.line::placeholder{color:#b9c1be}
+input.line:focus,textarea.line:focus{border-bottom-color:var(--accent)}
+.fields{display:grid;gap:22px;max-width:560px;margin-bottom:22px}
+.fields label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:2px}
+.fields input.line{font-size:1.2rem}
+.other{margin-top:14px;max-width:520px}
+.other input.line{font-size:1.1rem}
+.privacy{font-size:.82rem;line-height:1.5;color:var(--muted);max-width:560px;margin:18px 0 0}
+
+.actions{display:flex;align-items:center;gap:14px;margin-top:30px}
+.ok{border:0;background:var(--accent);color:#fff;font-weight:600;font-size:1.02rem;padding:10px 20px;border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:background .15s,transform .1s}
+.ok:hover{background:#185c59}
+.ok:active{transform:translateY(1px)}
+.ok[disabled]{opacity:.6;cursor:wait}
+.hint{font-size:.8rem;color:var(--muted)}
+.hint b{font-weight:600;color:#5d6866}
+.err{color:#a3402a;font-size:.9rem;margin-top:12px;min-height:1.2em}
+
+.nav{position:fixed;right:clamp(16px,3vw,32px);bottom:22px;display:flex;gap:1px;z-index:4}
+.nav button{width:38px;height:34px;border:0;background:var(--accent);color:#fff;cursor:pointer;display:grid;place-items:center}
+.nav button:first-child{border-radius:6px 0 0 6px}.nav button:last-child{border-radius:0 6px 6px 0}
+.nav button[disabled]{opacity:.35;cursor:default}
+.foot{position:fixed;left:clamp(18px,4vw,40px);bottom:28px;font-size:.75rem;color:#a2aba8;z-index:3}
+
+.forest{display:block;margin:0 0 26px}
+.forest line.ci{stroke:var(--accent);stroke-width:2;stroke-dasharray:80;stroke-dashoffset:80;animation:draw .7s ease forwards}
+.forest rect{fill:var(--accent);opacity:0;animation:fade .3s ease forwards}
+.forest path{fill:var(--warm);opacity:0;transform-origin:60px 59px;animation:pop .5s cubic-bezier(.3,1.6,.5,1) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fade{to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:scale(1)}}
+
+@media (max-width:560px){
+  .pips{grid-template-columns:repeat(2,1fr)}
+  .hint.keys{display:none}
+  .foot{display:none}
+  .slide{padding-top:78px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bar"><i id="bar"></i></div>
+<div class="top">
+  <div class="mark">
+    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+      <line x1="3" y1="5" x2="14" y2="5" stroke="#1f6f6b" stroke-width="1.6"/><rect x="7" y="3.5" width="3" height="3" fill="#1f6f6b"/>
+      <line x1="7" y1="11" x2="19" y2="11" stroke="#1f6f6b" stroke-width="1.6"/><rect x="12" y="9.5" width="3" height="3" fill="#1f6f6b"/>
+      <path d="M5 18 L11 15.5 L17 18 L11 20.5 Z" fill="#c8643b"/>
+    </svg>
+    IG meta-syn
+  </div>
+  <div class="lang" role="group" aria-label="Sprache / Language">
+    <button type="button" data-lang="de" aria-pressed="true">DE</button>
+    <button type="button" data-lang="en" aria-pressed="false">EN</button>
+  </div>
+</div>
+
+<main class="stage" id="stage" aria-live="polite"></main>
+
+<div class="nav">
+  <button type="button" id="up" aria-label="zurück / back"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 9l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+  <button type="button" id="down" aria-label="weiter / next"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+</div>
+<div class="foot" id="foot"></div>
+
+<script>
+/* ---------- Settings: fill in after creating the Supabase project ---------- */
+const CONFIG = {
+  supabaseUrl: "https://gzkljmetmtheqwthownc.supabase.co",      // e.g. "https://abcd1234.supabase.co"  (region: Central EU / Frankfurt)
+  supabaseAnonKey: "sb_publishable_HTng8EUKjK_Ny33pLdF1cA_4LNAUOfM"   // public key; it can only insert, see supabase-setup.sql
+};
+
+/* ---------- Texts (German addresses members as ihr/euch) ---------- */
+const T = {
+ de:{
+  welcomeTitle:"Was soll die IG meta-syn 2027 für euch tun?",
+  welcomeSub:"Thole und ich haben die Koordination übernommen und wollen 2027 so planen, dass es euch bei Reviews und Meta-Analysen wirklich hilft. Acht kurze Fragen, ca. 5 Minuten, anonym.",
+  sig:"Yves und Thole",
+  start:"Los geht's", ok:"OK", submit:"Absenden", sending:"Wird gesendet …",
+  pressEnter:"<b>Enter ↵</b> drücken", shiftEnter:"<b>Shift + Enter</b> für neue Zeile",
+  q_formats:"Wie interessant wären diese Angebote für euch?",
+  s_formats:"Tasten 1–4 bewerten die markierte Zeile. Leere Zeilen sind okay.",
+  scale:["gar nicht","eher nicht","eher schon","sehr"],
+  formats:["Partnerbörse für Double-Screening und Kodierung","Gemeinsames Tutorial oder Konsenspapier","IG-Stellungnahme zu LLMs in systematischen Reviews","Quartalsweise Online-Sprechstunde zu Meta-Analysen","Online-Symposium mit externen Referent*innen","Ressourcensammlung auf der IG-Website","Open-Source-LLM-Tools für Meta-Analysen"],
+  q_pains:"Wo hakt es bei euren Reviews oder Meta-Analysen am meisten?",
+  s_pains:"Bis zu drei Antworten.",
+  pains:["Suche und Screening kosten zu viel Zeit","Niemand für Double-Screening oder Kodierung","Statistik: Modelle, Abhängigkeiten, Heterogenität","Publication Bias und Sensitivitätsanalysen","Software (R, metafor, …)","Unsicherheit beim Einsatz von LLMs","Präregistrierung und Reporting (PRISMA)","Etwas anderes"],
+  otherPh:"Was genau?",
+  q_contrib:"Habt ihr Lust, 2027 selbst etwas beizutragen?",
+  contrib:[["Gerade eher nicht","Völlig in Ordnung."],["Ab und zu, kleine Dinge","ca. 1–2 Stunden im Quartal"],["Regelmäßig","ca. 1–2 Stunden im Monat"],["Ich würde gern ein Projekt mit anleiten",""]],
+  q_how:"Schön! Womit würdet ihr am liebsten helfen?",
+  s_how:"Mehrere Antworten möglich.",
+  how:["Einen Vortrag oder Workshop halten","Am Tutorial oder Konsenspapier mitschreiben","Ressourcen für die Website sammeln","Social-Media-Beiträge für die DGPs entwerfen","An Open-Source-Tools mitentwickeln","Die Sprechstunde mit betreuen"],
+  q_topics:"Zu welchen Themen würdet ihr gern einen Workshop oder Vortrag hören?",
+  s_topics:"Stichworte reichen.",
+  topicsPh:"z. B. Mehrebenen-Modelle, RoB 2, LLM-gestütztes Screening …",
+  q_pool:"Möchtet ihr in einen Pool für Double-Screening- und Kodierpartner*innen?",
+  s_pool:"Wir vermitteln dann Kontakte zwischen Mitgliedern mit passenden Projekten. Das verpflichtet zu nichts.",
+  pool:["Ja, gern","Nein, danke"],
+  q_contact:"Wie erreichen wir euch?",
+  s_contact:"Nur für die Vermittlung von Screening-Partner*innen.",
+  cName:"Name", cMail:"E-Mail", cField:"Fachgebiet oder Thema (optional)",
+  namePh:"Vor- und Nachname", mailPh:"name@uni.de", fieldPh:"z. B. klinische Psychologie",
+  consent:"Einverstanden, dass meine Kontaktdaten dafür gespeichert werden.",
+  privacy:"Wir nutzen eure Kontaktdaten nur, um euch mit anderen Mitgliedern für Double-Screening oder Kodierung zu vernetzen. Sie werden getrennt von euren übrigen Antworten auf Servern in der EU (Frankfurt) gespeichert, nur von Yves Plessen und Thole Hoppen eingesehen und nicht weitergegeben. Eine Mail an [ADRESSE] genügt, und wir löschen sie. Rechtsgrundlage: eure Einwilligung (Art. 6 Abs. 1 lit. a DSGVO).",
+  q_career:"In welcher Karrierestufe seid ihr gerade?",
+  career:["Studium (Master)","Promotion","Postdoc","Professur oder Gruppenleitung","Außerhalb der Wissenschaft","Etwas anderes"],
+  q_ideas:"Zum Schluss: Was sollte die IG sonst noch machen?",
+  s_ideas:"Alles ist willkommen, auch Kritik.",
+  ideasPh:"Eure Ideen …",
+  needMail:"Bitte eine E-Mail-Adresse angeben.", needConsent:"Bitte die Einwilligung bestätigen oder zurück und „Nein, danke“ wählen.",
+  sendErr:"Das Absenden hat nicht geklappt. Bitte gleich noch einmal versuchen.",
+  doneTitle:"Vielen Dank!",
+  doneSub:"Eure Antworten sind angekommen. Die Ergebnisse schicken wir im Februar über die Mailingliste.",
+  foot:"Anonym · keine Cookies · kein Tracking"
+ },
+ en:{
+  welcomeTitle:"What should IG meta-syn do for you in 2027?",
+  welcomeSub:"Thole and I have taken over coordinating the IG, and we want to plan 2027 around what actually helps you with reviews and meta-analyses. Eight short questions, about 5 minutes, anonymous.",
+  sig:"Yves and Thole",
+  start:"Let's start", ok:"OK", submit:"Submit", sending:"Sending …",
+  pressEnter:"press <b>Enter ↵</b>", shiftEnter:"<b>Shift + Enter</b> for a new line",
+  q_formats:"How interesting would these be for you?",
+  s_formats:"Keys 1–4 rate the highlighted row. Blank rows are fine.",
+  scale:["not at all","a little","quite","very"],
+  formats:["Partner exchange for double screening and coding","Joint tutorial or consensus paper","IG statement on LLM use in systematic reviews","Quarterly online meta-analysis clinic","Online symposium with external speakers","Resource hub on the IG website","Open-source LLM tooling for meta-analyses"],
+  q_pains:"Where do your reviews or meta-analyses get stuck most?",
+  s_pains:"Up to three answers.",
+  pains:["Searching and screening take too long","No one for double screening or coding","Statistics: models, dependency, heterogeneity","Publication bias and sensitivity analyses","Software (R, metafor, …)","Uncertainty about using LLMs","Preregistration and reporting (PRISMA)","Something else"],
+  otherPh:"What exactly?",
+  q_contrib:"Would you like to contribute something yourself in 2027?",
+  contrib:[["Not right now","Completely fine."],["Now and then, small things","about 1–2 hours per quarter"],["Regularly","about 1–2 hours per month"],["I'd like to help lead a project",""]],
+  q_how:"Nice! How would you most like to help?",
+  s_how:"Pick as many as you like.",
+  how:["Give a talk or workshop","Co-write the tutorial or consensus paper","Collect resources for the website","Draft social media posts for the DGPs","Help build open-source tools","Help run the clinic"],
+  q_topics:"Which topics would you like a workshop or talk on?",
+  s_topics:"Keywords are enough.",
+  topicsPh:"e.g. multilevel models, RoB 2, LLM-assisted screening …",
+  q_pool:"Would you like to join a pool of double-screening and coding partners?",
+  s_pool:"We would then connect members with matching projects. No commitment.",
+  pool:["Yes, please","No, thanks"],
+  q_contact:"How can we reach you?",
+  s_contact:"Only used to match you with screening partners.",
+  cName:"Name", cMail:"Email", cField:"Field or topic (optional)",
+  namePh:"First and last name", mailPh:"name@university.edu", fieldPh:"e.g. clinical psychology",
+  consent:"I agree that my contact details are stored for this.",
+  privacy:"We only use your contact details to connect you with other members for double screening or coding. They are stored separately from your other answers on servers in the EU (Frankfurt), seen only by Yves Plessen and Thole Hoppen, and never passed on. Email [ADDRESS] and we'll delete them. Legal basis: your consent (Art. 6(1)(a) GDPR).",
+  q_career:"What is your current career stage?",
+  career:["Student (Master's)","PhD","Postdoc","Professor or group lead","Outside academia","Something else"],
+  q_ideas:"Last one: what else should the IG do?",
+  s_ideas:"Anything goes, criticism included.",
+  ideasPh:"Your ideas …",
+  needMail:"Please add an email address.", needConsent:"Please tick the consent box, or go back and choose “No, thanks”.",
+  sendErr:"Sending didn't work. Please try again in a moment.",
+  doneTitle:"Thank you!",
+  doneSub:"Your answers are in. We'll share the results via the mailing list in February.",
+  foot:"Anonymous · no cookies · no tracking"
+ }
+};
+const KEYS = {
+  formats:["partner_exchange","tutorial_consensus","llm_statement","clinic","online_symposium_external","resource_hub","oss_llm_tools"],
+  pains:["search_screening_time","no_second_screener","statistics","pubbias_sensitivity","software","llm_uncertainty","prereg_reporting","other"],
+  contrib:["not_now","occasionally","regularly","lead"],
+  how:["talk_workshop","cowrite_paper","resources","social_media","oss_tools","clinic"],
+  pool:["yes","no"],
+  career:["masters","phd","postdoc","professor","outside","other"]
+};
+const LETTERS="ABCDEFGH";
+
+/* ---------- State ---------- */
+let lang="de"; // German by default; EN via the switch at the top
+const A={formats:{},pains:[],pain_other:"",contribute:null,how:[],topics:"",pool:null,career:null,ideas:"",
+         contact:{name:"",email:"",field:"",consent:false}};
+let activeRow=0, cur=0, busy=false, advanceTimer=null;
+
+const SCREENS=[
+  {id:"welcome"},
+  {id:"formats", q:true},
+  {id:"pains",   q:true, multi:"pains", max:3, key:"pains"},
+  {id:"contrib", q:true, single:"contribute", key:"contrib"},
+  {id:"how",     q:true, multi:"how", key:"how", show:()=>A.contribute&&A.contribute!=="not_now"},
+  {id:"topics",  q:true, text:"topics", ph:"topicsPh"},
+  {id:"pool",    q:true, single:"pool", key:"pool"},
+  {id:"contact", show:()=>A.pool==="yes"},
+  {id:"career",  q:true, single:"career", key:"career"},
+  {id:"ideas",   q:true, text:"ideas", ph:"ideasPh", last:true},
+  {id:"done"}
+];
+const visible=()=>SCREENS.filter(s=>!s.show||s.show());
+const $=s=>document.querySelector(s);
+const top_=()=>$("#stage .slide:last-child");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const arrow='<svg viewBox="0 0 14 14"><path d="M1 7h10M7 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+const check='<svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+
+/* ---------- Rendering ---------- */
+function qNumber(s){return visible().filter(x=>x.q).indexOf(s)+1;}
+function okRow(label,extra){
+  const t=T[lang];
+  return `<div class="actions"><button type="button" class="ok" data-act="next">${label||t.ok} ${check}</button><span class="hint keys">${t.pressEnter}${extra?" · "+extra:""}</span></div><div class="err" id="err"></div>`;
+}
+function head(s){
+  const t=T[lang], sub=t["s_"+s.id];
+  return `<div class="qnum">${qNumber(s)} ${arrow}</div><h2>${t["q_"+s.id]}</h2>${sub?`<p class="sub">${sub}</p>`:'<div style="height:18px"></div>'}`;
+}
+function choices(s){
+  const t=T[lang], list=t[s.key], keys=KEYS[s.key];
+  const picked=s.multi?A[s.multi]:[A[s.single]];
+  const full=s.max&&picked.length>=s.max;
+  return `<div class="choices">${list.map((o,i)=>{const [a,b]=Array.isArray(o)?o:[o,""];const on=picked.includes(keys[i]);
+    return `<button type="button" class="choice" data-i="${i}" aria-pressed="${on}" ${full&&!on?"disabled":""}><span class="key">${LETTERS[i]}</span><span>${a}${b?`<small>${b}</small>`:""}</span><span class="tick">${check}</span></button>`}).join("")}</div>`;
+}
+function html(s){
+  const t=T[lang];
+  switch(s.id){
+   case "welcome": return `<div class="welcome"><h1>${t.welcomeTitle}</h1><p class="sub">${t.welcomeSub}</p><p class="sig">${t.sig}</p>${okRow(t.start)}</div>`;
+   case "formats": return head(s)+`<div class="matrix">${t.formats.map((f,i)=>{const v=A.formats[KEYS.formats[i]];
+      return `<div class="row ${i===activeRow?"active":"dim"}" data-row="${i}"><div class="lbl">${f}</div><div class="pips">${t.scale.map((x,j)=>`<button type="button" class="pip" data-v="${j+1}" aria-pressed="${v===j+1}"><b>${j+1}</b>${x}</button>`).join("")}</div></div>`}).join("")}</div>`+okRow();
+   case "pains": return head(s)+choices(s)+`<div class="other" ${A.pains.includes("other")?"":"hidden"}><input class="line" id="painOther" placeholder="${esc(t.otherPh)}" maxlength="300"></div>`+okRow();
+   case "how": case "contrib": case "pool": case "career": return head(s)+choices(s)+okRow();
+   case "topics": case "ideas": return head(s)+`<textarea class="line" id="txt" rows="1" placeholder="${esc(t[s.ph])}" maxlength="4000"></textarea>`+okRow(s.last?t.submit:t.ok,t.shiftEnter);
+   case "contact": return `<h2>${t.q_contact}</h2><p class="sub">${t.s_contact}</p><div class="fields">
+      <div><label for="cName">${t.cName}</label><input class="line" id="cName" placeholder="${esc(t.namePh)}" maxlength="120" autocomplete="name"></div>
+      <div><label for="cMail">${t.cMail}</label><input class="line" id="cMail" type="email" placeholder="${esc(t.mailPh)}" maxlength="200" autocomplete="email"></div>
+      <div><label for="cField">${t.cField}</label><input class="line" id="cField" placeholder="${esc(t.fieldPh)}" maxlength="200"></div></div>
+      <div class="choices"><button type="button" class="choice" id="consent" aria-pressed="${A.contact.consent}"><span class="key">${check}</span><span>${t.consent}</span></button></div>
+      <p class="privacy">${t.privacy}</p>`+okRow();
+   case "done": return `<svg class="forest" width="120" height="70" viewBox="0 0 120 70" aria-hidden="true">
+      <line x1="60" y1="2" x2="60" y2="68" stroke="#d9dcd6" stroke-dasharray="3 4"/>
+      <line class="ci" x1="22" y1="10" x2="80" y2="10"/><rect x="47" y="6" width="8" height="8" style="animation-delay:.3s"/>
+      <line class="ci" x1="40" y1="24" x2="98" y2="24" style="animation-delay:.2s"/><rect x="65" y="20" width="8" height="8" style="animation-delay:.5s"/>
+      <line class="ci" x1="28" y1="38" x2="88" y2="38" style="animation-delay:.4s"/><rect x="55" y="34" width="8" height="8" style="animation-delay:.7s"/>
+      <path d="M44 59 L60 53 L76 59 L60 65 Z" style="animation-delay:1s"/></svg>
+      <h1>${t.doneTitle}</h1><p class="sub">${t.doneSub}</p><p class="sig">${t.sig}</p>`;
+  }
+}
+function fill(el,s){ // put typed values back (never through innerHTML)
+  const set=(id,v)=>{const x=el.querySelector(id); if(x) x.value=v;};
+  if(s.text) set("#txt",A[s.text]);
+  if(s.id==="pains") set("#painOther",A.pain_other);
+  if(s.id==="contact"){set("#cName",A.contact.name);set("#cMail",A.contact.email);set("#cField",A.contact.field);}
+  const ta=el.querySelector("textarea"); if(ta) grow(ta);
+}
+function grow(ta){ta.style.height="auto";ta.style.height=ta.scrollHeight+"px";}
+
+function show(dir){
+  clearTimeout(advanceTimer);
+  const v=visible(), s=v[cur], stage=$("#stage"), old=stage.querySelector(".slide:last-child");
+  const el=document.createElement("section"); el.className="slide "+(dir<0?"above":dir>0?"below":"");
+  el.innerHTML=`<div class="inner">${html(s)}</div>`; fill(el,s); stage.appendChild(el);
+  if(old){old.classList.add(dir<0?"below":"above"); setTimeout(()=>old.remove(),550);}
+  requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove("above","below")));
+  const qs=v.filter(x=>x.q), done=s.id==="done"?qs.length:qs.filter(x=>v.indexOf(x)<cur).length;
+  $("#bar").style.width=(done/qs.length*100)+"%";
+  $("#up").disabled=cur===0; $("#down").disabled=s.id==="done";
+  document.querySelector(".nav").style.visibility=s.id==="done"?"hidden":"visible";
+  setTimeout(()=>{const f=el.querySelector("textarea,input"); if(f&&matchMedia("(pointer:fine)").matches) f.focus({preventScroll:true});},420);
+}
+function rerender(){const s=visible()[cur], el=top_(); const y=el.scrollTop; el.innerHTML=`<div class="inner">${html(s)}</div>`; fill(el,s); el.scrollTop=y;}
+
+/* ---------- Actions ---------- */
+function pick(i){
+  const s=visible()[cur], k=KEYS[s.key]?.[i]; if(!k) return;
+  if(s.multi){
+    const arr=A[s.multi], at=arr.indexOf(k);
+    if(at>=0) arr.splice(at,1); else if(!s.max||arr.length<s.max) arr.push(k); else return;
+    rerender();
+    if(k==="other"&&A.pains.includes("other")) setTimeout(()=>$("#painOther")?.focus(),30);
+  }else{ // single choice: highlight, then move on by itself
+    A[s.single]=k; rerender();
+    top_().querySelector(`.choice[data-i="${i}"]`)?.classList.add("blink");
+    clearTimeout(advanceTimer); advanceTimer=setTimeout(next,620);
+  }
+}
+function rate(row,v){
+  const k=KEYS.formats[row];
+  if(A.formats[k]===v) delete A.formats[k]; else A.formats[k]=v;
+  activeRow=Math.min(row+1,KEYS.formats.length-1); rerender();
+}
+function validate(){
+  const s=visible()[cur], t=T[lang];
+  if(s.id==="contact"){ if(!A.contact.email.trim()) return t.needMail; if(!A.contact.consent) return t.needConsent; }
+  return "";
+}
+async function next(){
+  if(busy) return; const s=visible()[cur];
+  if(s.id==="done") return;
+  const m=validate(); if(m){const e=top_().querySelector("#err"); if(e) e.textContent=m; return;}
+  if(s.last){
+    busy=true; const b=top_().querySelector(".ok"); b.disabled=true; b.textContent=T[lang].sending;
+    try{await submit(); cur++; show(1);}
+    catch(e){console.error(e); top_().querySelector("#err").textContent=T[lang].sendErr; b.disabled=false; b.innerHTML=T[lang].submit+" "+check;}
+    busy=false; return;
+  }
+  cur=Math.min(cur+1,visible().length-1); show(1);
+}
+function prev(){ if(cur>0&&visible()[cur].id!=="done"){cur--; show(-1);} }
+
+/* ---------- Saving: answers and contacts go to separate tables with no shared id ---------- */
+async function insert(table,row){
+  if(!CONFIG.supabaseUrl){console.info("[demo mode] would save to",table,row);return;}
+  const r=await fetch(`${CONFIG.supabaseUrl}/rest/v1/${table}`,{method:"POST",
+    headers:{"apikey":CONFIG.supabaseAnonKey,"Content-Type":"application/json","Prefer":"return=minimal"},
+    body:JSON.stringify(row)});
+  if(!r.ok) throw new Error(await r.text());
+}
+async function submit(){
+  const answers={formats:A.formats,pains:A.pains,pain_other:A.pains.includes("other")?(A.pain_other.trim()||null):null,
+    contribute:A.contribute,how:A.contribute&&A.contribute!=="not_now"?A.how:[],topics:A.topics.trim()||null,
+    pool:A.pool,career:A.career,ideas:A.ideas.trim()||null};
+  await insert("responses",{lang,answers});
+  if(A.pool==="yes"&&A.contact.consent&&A.contact.email.trim())
+    await insert("contacts",{name:A.contact.name.trim()||null,email:A.contact.email.trim(),field:A.contact.field.trim()||null,lang});
+}
+
+/* ---------- Events ---------- */
+$("#stage").addEventListener("click",e=>{
+  const c=e.target.closest(".choice[data-i]"); if(c){pick(+c.dataset.i);return;}
+  const p=e.target.closest(".pip"); if(p){rate(+p.closest(".row").dataset.row,+p.dataset.v);return;}
+  const r=e.target.closest(".row"); if(r){activeRow=+r.dataset.row; rerender(); return;}
+  if(e.target.closest("#consent")){A.contact.consent=!A.contact.consent; rerender(); return;}
+  if(e.target.closest("[data-act=next]")) next();
+});
+$("#stage").addEventListener("input",e=>{
+  const id=e.target.id, s=visible()[cur];
+  if(id==="txt"){A[s.text]=e.target.value; grow(e.target);}
+  if(id==="painOther") A.pain_other=e.target.value;
+  if(id==="cName") A.contact.name=e.target.value;
+  if(id==="cMail") A.contact.email=e.target.value;
+  if(id==="cField") A.contact.field=e.target.value;
+});
+document.addEventListener("keydown",e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey) return;
+  const el=document.activeElement, typing=/^(INPUT|TEXTAREA)$/.test(el?.tagName||""), s=visible()[cur];
+  if(e.key==="Enter"){
+    if(typing&&el.tagName==="TEXTAREA"&&e.shiftKey) return; // new line
+    e.preventDefault(); next(); return;
+  }
+  if(typing) return;
+  if(s.id==="formats"){
+    if(/^[1-4]$/.test(e.key)){rate(activeRow,+e.key);return;}
+    if(e.key==="ArrowDown"){e.preventDefault();activeRow=Math.min(activeRow+1,KEYS.formats.length-1);rerender();return;}
+    if(e.key==="ArrowUp"){e.preventDefault();activeRow=Math.max(activeRow-1,0);rerender();return;}
+  }
+  if(e.key==="ArrowDown"){e.preventDefault();next();return;}
+  if(e.key==="ArrowUp"){e.preventDefault();prev();return;}
+  const i=LETTERS.indexOf(e.key.toUpperCase());
+  if(e.key.length===1&&i>=0&&(s.multi||s.single)) pick(i);
+});
+$("#up").addEventListener("click",prev);
+$("#down").addEventListener("click",next);
+document.querySelectorAll(".lang button").forEach(b=>b.addEventListener("click",()=>{
+  lang=b.dataset.lang; document.documentElement.lang=lang;
+  document.querySelectorAll(".lang button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  $("#foot").textContent=T[lang].foot; rerender(); b.blur();
+}));
+
+document.documentElement.lang=lang;
+document.querySelectorAll(".lang button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.lang===lang));
+$("#foot").textContent=T[lang].foot;
+show(0);
+</script>
+</body>
+</html>
