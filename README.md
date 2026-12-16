@@ -9,3 +9,5 @@ https://cyplessen.github.io/metasyn-poll/
 - Contact details for the screening-partner pool go to a separate table with no shared id, so answers stay anonymous.
 
 Results: Supabase dashboard > Table Editor > responses > Export to CSV.
+
+Preview without saving answers: set `supabaseUrl` to "" in `index.html` (demo mode logs to the console).
